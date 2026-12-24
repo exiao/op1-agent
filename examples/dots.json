@@ -1,0 +1,26 @@
+{
+  "bpm": 84,
+  "bars": 4,
+  "tracks": [
+    {
+      "name": "reply", "kind": "synth", "slot": 7, "sound": "suitcase", "engine": "dots",
+      "lanes": [
+        {
+          "gate": 80, "level": 63,
+          "steps": [
+            {"note": "D3", "gate": "tie"}, null, null, null, null, null, "A3", null,
+            null, null, "C4", null, null, null, null, null
+          ]
+        },
+        {
+          "level": 58,
+          "steps": [
+            null, null, "F4", null, {"note": "A4", "nudge": 2}, null, null, null,
+            {"note": "E5", "level": 71}, null, "D5", null, null, null,
+            {"note": "A4", "level": 54, "ratchet": 2, "ramp": "down", "condition": [2, 2]}, null
+          ]
+        }
+      ]
+    }
+  ]
+}

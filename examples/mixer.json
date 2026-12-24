@@ -1,0 +1,4 @@
+{"bpm":84,"bars":2,"lanes":[
+  {"target":"pan","index":3,"points":[[0,64],[2,43],[6,85],[7.75,64]],"curve":"linear"},
+  {"target":"aux","index":3,"points":[[0,0],[3.5,18],[7.25,0]],"curve":"linear"}
+]}

@@ -1,0 +1,15 @@
+{
+  "bpm": 84,
+  "bars": 4,
+  "tracks": [
+    {
+      "name": "rings", "kind": "drum", "slot": 1, "sound": "peek", "engine": "euclid",
+      "lanes": [
+        {"pad": 1, "steps": 8, "pulses": 3, "rate": "1/8", "level": 88},
+        {"pad": 3, "steps": 8, "pulses": 2, "rotation": 2, "rate": "1/8", "level": 94},
+        {"pad": 9, "steps": 7, "pulses": 4, "rate": "1/16", "level": 53, "mute_bars": [1]},
+        {"pad": 11, "steps": 6, "pulses": 1, "rotation": 5, "rate": "1/8T", "level": 44, "mute_bars": [1, 2, 3]}
+      ]
+    }
+  ]
+}

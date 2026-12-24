@@ -1,0 +1,4 @@
+interface:
+  display_name: "OP-1"
+  short_description: "Control and verify an original OP-1 over USB"
+  default_prompt: "Use $op1 to check my original OP-1 connection, firmware, clock and audio inputs without playing notes or changing settings."

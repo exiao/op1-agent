@@ -1,0 +1,10 @@
+#!/bin/zsh -f
+set -eu
+
+# Resolve the launcher symlink using macOS's built-in zsh.
+root=${0:A:h:h}
+if [[ ! -x "$root/.venv/bin/python" ]]; then
+    print -ru2 -- "Run \"$root/install.sh\" to install the local dependencies."
+    exit 1
+fi
+exec "$root/.venv/bin/python" -I "$root/scripts/entry.py" "$@"
