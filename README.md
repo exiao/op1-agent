@@ -66,3 +66,7 @@ Run `./bin/op1 mcp` as a local stdio process from a trusted client. Configure th
 The automated suite runs offline with simulated hardware. See [measured results and limits](docs/verified.md) for separate on-device tests. Preserve your own `sessions/`, `research/` and backups before moving or removing the checkout. To uninstall, remove only the two symlinks created by this installer after verifying their targets.
 
 This is an independent community tool. No manufacturer affiliation, firmware image, factory audio, personal recording, credentials or device backup is included.
+
+## License
+
+The original controller, skill and documentation are licensed under the [Apache License 2.0](LICENSE). Third-party dependencies and firmware retain their respective licenses.
