@@ -427,6 +427,18 @@ def _parser():
     p.add_argument("--crop", help="x,y,width,height from top left")
     p.add_argument("--out", type=Path, help="Optional new cropped JPEG")
     p = command(
+        "input-report",
+        "Compare three saved input-check JSON results offline. No device access.",
+    )
+    p.add_argument("initial", type=Path)
+    p.add_argument("usb", type=Path)
+    p.add_argument("restored", type=Path)
+    p.add_argument(
+        "--observed-fm",
+        action="store_true",
+        help="The initial source was independently seen on the OP-1 as FM",
+    )
+    p = command(
         "input-check",
         "Compare the monitor before, during and after a paired Input toggle on Tape. May briefly monitor the mic or radio. Uses a local excerpt at -42 dB. Preview by default.",
     )
@@ -562,6 +574,10 @@ def run(a):
         )
     if cmd == "camera":
         return screen.camera(a.name, crop=a.crop, capture=a.capture, output=a.out)
+    if cmd == "input-report":
+        from .input_report import compare
+
+        return compare(a.initial, a.usb, a.restored, observed_fm=a.observed_fm)
     if cmd == "input-check":
         return input_check.check(
             a.source,

@@ -1,0 +1,65 @@
+{
+  "live": false,
+  "sent": false,
+  "initial": {
+    "matches": [
+      "weak",
+      "skipped",
+      "weak"
+    ],
+    "monitor_rise_db": [
+      58.34,
+      59.37
+    ],
+    "baseline_returned": true,
+    "level_contrast": true,
+    "usb_monitor_contrast": false
+  },
+  "usb": {
+    "matches": [
+      "weak",
+      "strong",
+      "weak"
+    ],
+    "monitor_rise_db": [
+      0.03,
+      0.06
+    ],
+    "baseline_returned": true,
+    "level_contrast": false,
+    "usb_monitor_contrast": true,
+    "correlation": [
+      -0.98197,
+      -0.98295
+    ],
+    "lag_frames": [
+      12798,
+      12798
+    ]
+  },
+  "restored": {
+    "matches": [
+      "weak",
+      "skipped",
+      "weak"
+    ],
+    "monitor_rise_db": [
+      57.86,
+      58.08
+    ],
+    "baseline_returned": true,
+    "level_contrast": true,
+    "usb_monitor_contrast": false
+  },
+  "fm_label_observed_by_operator": true,
+  "fm_signal_supported": true,
+  "usb_return_supported": true,
+  "initial_to_final_monitor_delta_db": [
+    -1.05,
+    -1.0
+  ],
+  "return_to_initial_source_consistent": true,
+  "source_readback": null,
+  "frequency_readback": null,
+  "limits": "A similar signal after switching back is supporting evidence only. The reports cannot identify the station, read the selector or guarantee that the same file was used."
+}

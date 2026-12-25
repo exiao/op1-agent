@@ -20,6 +20,8 @@ For **USB input or FM**, use the [input verification guide](../../docs/input-ver
 
 Report the audio result, any skipped pass and the limits separately. A rise in level alone identifies neither FM nor USB. USB OUT chooses which channels the computer receives. CC118 controls tape level. For preservation work, avoid changing input settings without an observed starting value, using Copy as a preview or enabling MIDI SEQ. Even loading it can change its private song.
 
+For saved comparisons use `op1 input-report INITIAL.json USB.json FINAL.json`. Add `--observed-fm` only for a visually confirmed starting FM selection. On the [measured unit](../../docs/input-verification.md#hardware-results) one reverse turn left USB selected. Check the waveform after each change. Never reuse that turn count as a fixed recipe or claim an exact frequency from the level alone.
+
 Use `op1 handsfree --help` for the bounded operations. After the initial setup, handle page changes and tests yourself with current authorization. Do not ask the user to repeat a confirmed step. Use the live clock, parameter replies and audio for confirmation.
 
 - If the panel route may have moved and PARAM is known, start on Synth and preview `op1 handsfree locate --param-channel N`. Live locate switches only between Synth and Drum and measures idle USB levels. It may find no candidate. Never treat the candidate as proof that notes use the same channel.
