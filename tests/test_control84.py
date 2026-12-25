@@ -35,6 +35,47 @@ def program():
     return read_json(ROOT / "examples/motion.json")
 
 
+@pytest.mark.parametrize("action", ["input", "input_page", "midi_seq"])
+def test_sensitive_panel_commands_require_intent_before_usb(action, monkeypatch):
+    monkeypatch.setattr(device, "usb", Mock(side_effect=AssertionError("no discovery")))
+    monkeypatch.setattr(device, "connection", Mock(side_effect=AssertionError("no ports")))
+    preview = remote.remote(action, channel=2)
+    assert not preview["sent"] and not preview["effect_verified"]
+    assert preview["required_permissions"] == ["allow_panel_edit"]
+    assert ("private song" if action == "midi_seq" else "sampler") in preview["caution"]
+    for value in (False, 1, "true"):
+        with pytest.raises(ValueError, match="allow-panel-edit"):
+            remote.remote(action, channel=2, send=True, op1r84=True, allow_panel_edit=value)
+
+
+@pytest.mark.parametrize("action", sorted(remote.WRITES))
+def test_tape_writes_cannot_be_authorized_by_panel_permission(action, monkeypatch):
+    monkeypatch.setattr(device, "usb", Mock(side_effect=AssertionError("no discovery")))
+    monkeypatch.setattr(device, "connection", Mock(side_effect=AssertionError("no ports")))
+    value = 1 if action == "record" else None
+    preview = remote.remote(action, channel=2, value=value)
+    assert preview["edits_tape"] and not preview["sent"]
+    if action == "record":
+        assert "audio to Tape" in preview["caution"]
+    if action == "copy":
+        assert "Lift then Drop" in preview["caution"]
+    with pytest.raises(ValueError, match="allow-tape-edit"):
+        remote.remote(action, value=value, send=True, op1r84=True, allow_panel_edit=True)
+
+
+@pytest.mark.parametrize("action", ["input", "input_page", "midi_seq"])
+def test_authorized_panel_gesture_matches_preview_on_fake_port(monkeypatch, action):
+    _, out = pair(monkeypatch)
+    monkeypatch.setattr(device, "usb", lambda: [{"audio_streaming": True}])
+    preview = remote.remote(action, channel=2)
+    result = remote.remote(action, channel=2, send=True, op1r84=True, allow_panel_edit=True)
+    assert result["sent"] and not result["effect_verified"]
+    assert result["caution"] == preview["caution"]
+    assert [bytes(c.args[0]).hex(" ") for c in out.send_message.call_args_list] == preview[
+        "packets"
+    ]
+
+
 def test_motion_schedule(monkeypatch):
     spec = program()
     before = copy.deepcopy(spec)

@@ -4,6 +4,8 @@ Control an **original Teenage Engineering OP-1** from a Mac with a local command
 
 The hands-free controls were tested on an original OP-1 with **op1r 84**. Once the instrument is set up, the controller can check the MIDI route, refresh feedback, change USB OUT and test tempo and track mute without asking for another button press. [What the hardware actually returned](docs/verified.md).
 
+**Can the OP-1 hear the Mac?** Use the [input verification guide](docs/input-verification.md) to compare a short local clip with the USB master return or check the monitor switch from Tape. Both commands preview by default. Neither saves incoming audio. The monitor test can detect a level change even when the source remains unknown.
+
 ## Install on macOS
 
 Use Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). With Homebrew, run `brew install uv` if needed. The optional photo reader and its tests use Apple’s Command Line Tools. Installation was checked on Apple silicon with Python 3.12 and 3.13.

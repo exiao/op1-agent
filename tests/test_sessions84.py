@@ -56,7 +56,9 @@ def test_no_output_if_silent(tmp_path):
 def test_seq_input_is_supervised(monkeypatch):
     monkeypatch.setattr(device, "connection", Mock(side_effect=AssertionError("no I/O")))
     spec = patterns.generate(read_json(ROOT / "examples/euclid.json"))
-    assert not mseq.feed(spec)["sent"]
+    preview = mseq.feed(spec)
+    assert not preview["sent"] and not preview["recording_verified"]
+    assert preview["may_write_private_song"] and "record arm" in preview["caution"]
     for missing in ["op1r84", "confirmed_sequencer", "allow_transport"]:
         flags = {"op1r84": True, "confirmed_sequencer": True, "allow_transport": True}
         flags[missing] = False

@@ -18,6 +18,7 @@ from . import (
     feedback,
     fm,
     handsfree,
+    input_check,
     listen,
     mseq,
     patch,
@@ -283,7 +284,7 @@ def _parser():
     p.add_argument(
         "--allow-panel-edit",
         action="store_true",
-        help="Confirm the current page and authorize encoder changes",
+        help="Authorize encoders, input controls or the MIDI SEQ view after checking the page and recorders",
     )
     p.add_argument(
         "--allow-sound-edit",
@@ -426,6 +427,30 @@ def _parser():
     p.add_argument("--crop", help="x,y,width,height from top left")
     p.add_argument("--out", type=Path, help="Optional new cropped JPEG")
     p = command(
+        "input-check",
+        "Compare the monitor before, during and after a paired Input toggle on Tape. May briefly monitor the mic or radio. Uses a local excerpt at -42 dB. Preview by default.",
+    )
+    p.add_argument("source", type=Path)
+    p.add_argument("--start", type=float, default=0)
+    p.add_argument("--seconds", type=float, default=1.1)
+    p.add_argument("--channel", required=True, type=int, help="Current KEYS channel")
+    p.add_argument(
+        "--param-channel", required=True, type=int, help="Current separate PARAM channel"
+    )
+    p.add_argument("--unmuted-track", required=True, type=int, choices=range(1, 5))
+    p.add_argument(
+        "--confirmed-idle",
+        action="store_true",
+        help="Safe level, recorders unarmed, no sequencer, pending edits, other routing or held keys",
+    )
+    p.add_argument(
+        "--allow-monitor",
+        action="store_true",
+        help="Authorize brief monitoring of the existing input, which could include a live microphone",
+    )
+    p.add_argument("--op1r84", action="store_true")
+    p.add_argument("--send", action="store_true")
+    p = command(
         "usb-play",
         "Preview a file for the OP-1 USB stereo output. Device must monitor USB with no feedback loop.",
     )
@@ -433,7 +458,16 @@ def _parser():
     p.add_argument("--start", type=float, default=0)
     p.add_argument("--seconds", type=float)
     p.add_argument("--level-db", type=float, default=-24)
-    p.add_argument("--confirmed-usb", action="store_true")
+    p.add_argument(
+        "--check-return",
+        action="store_true",
+        help="Compare a 0.5 to 2 second excerpt at -30 dB or quieter with USB master L/R, in memory only",
+    )
+    p.add_argument(
+        "--confirmed-usb",
+        action="store_true",
+        help="Confirm the USB route, safe volume, idle recorders, no feedback path and permission for the selected check, including in-memory monitoring for --check-return",
+    )
     p.add_argument("--op1r84", action="store_true")
     p.add_argument("--send", action="store_true")
     p = command(
@@ -528,12 +562,26 @@ def run(a):
         )
     if cmd == "camera":
         return screen.camera(a.name, crop=a.crop, capture=a.capture, output=a.out)
+    if cmd == "input-check":
+        return input_check.check(
+            a.source,
+            channel=a.channel,
+            param_channel=a.param_channel,
+            unmuted_track=a.unmuted_track,
+            start=a.start,
+            seconds=a.seconds,
+            send=a.send,
+            op1r84=a.op1r84,
+            confirmed_idle=a.confirmed_idle,
+            allow_monitor=a.allow_monitor,
+        )
     if cmd == "usb-play":
         return usb_audio.play(
             a.source,
             start=a.start,
             seconds=a.seconds,
             level_db=a.level_db,
+            check_return=a.check_return,
             send=a.send,
             op1r84=a.op1r84,
             confirmed_usb=a.confirmed_usb,
@@ -760,7 +808,7 @@ def main():
             device.shutdown()
         return 0
     signal.signal(signal.SIGTERM, _interrupt)
-    if args.cmd in ("feedback-enable", "handsfree") and hasattr(signal, "SIGHUP"):
+    if args.cmd in ("feedback-enable", "handsfree", "input-check") and hasattr(signal, "SIGHUP"):
         # Release a held Shift when the setup terminal closes.
         signal.signal(signal.SIGHUP, _interrupt)
     try:

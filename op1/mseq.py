@@ -311,6 +311,11 @@ def feed(
     report = {
         "sent": False,
         "recording_verified": False,
+        "may_write_private_song": True,
+        "caution": (
+            "Loading MIDI SEQ can create or repair the private song. A normal USB export "
+            "does not cover it. Leaving the view may preserve an earlier record arm."
+        ),
         "messages": "note on/off only",
         "may_start_tape": True,
         "part": part.name,

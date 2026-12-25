@@ -70,6 +70,23 @@ WRITES = {
 MIXER = {"volume", "pan", "mute", "aux", "tape_level"}
 SOUND = set(PARAMS) - MIXER
 PAGES = {"clock": (43, 5), "seq_browser": (43, 26), "input_page": (43, 48), "midi_seq": (26, 9)}
+_INPUT_CAUTION = (
+    "Check Tape or Mixer first. On a sampler the input key can enter sample recording. "
+    "USB feedback reports neither source nor monitoring. CC118 is tape level."
+)
+_CAUTIONS = {
+    "input": _INPUT_CAUTION,
+    "input_page": _INPUT_CAUTION,
+    "midi_seq": (
+        "SEQ + Tape requests the view only. An earlier MIDI arm may still be active. "
+        "Enabling MIDI SEQ can write its private song even before recording."
+    ),
+    "copy": (
+        "Copy sends Lift then Drop. Lift removes the source before Drop. "
+        "An interrupted operation can leave an empty region."
+    ),
+    "record": "This records audio to Tape. Never use this command to arm MIDI SEQ.",
+}
 
 
 def required_flags(action):
@@ -77,7 +94,7 @@ def required_flags(action):
         return ["allow_sound_edit", "allow_mix_edit"]
     if action in {"play", "home", "end", "next_bar", "previous_bar"}:
         return ["allow_transport"]
-    if action == "input":
+    if action in {"input", "input_page", "midi_seq"}:
         return ["allow_panel_edit"]
     if action in WRITES:
         return ["allow_tape_edit"]
@@ -206,6 +223,8 @@ def remote(
         "routing_check": "Verify KEYS on the panel. PARAM must be off or on a distinct channel. A misrouted slot, Shift or transport key can change a sound.",
         "packets": [bytes(msg).hex(" ") for msg, _ in packets],
     }
+    if action in _CAUTIONS:
+        result["caution"] = _CAUTIONS[action]
     if not send:
         return result
     if not op1r84:

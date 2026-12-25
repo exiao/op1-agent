@@ -510,8 +510,9 @@ def op1_usb_play(
     send: bool = False,
     op1r84: bool = False,
     confirmed_usb: bool = False,
+    check_return: bool = False,
 ) -> dict:
-    """Preview or play a local 44.1kHz file on OP-1 USB out only. Confirm unarmed tape, USB monitor, no loopback and safe levels first."""
+    """Preview or play a local 44.1 kHz file. Confirm idle recorders, safe USB monitoring and no loopback first. Optional check_return compares master L/R in memory, 0.5 to 2 seconds at -30 dB or quieter."""
     return usb_audio.play(
         _file(source),
         start=start,
@@ -520,6 +521,7 @@ def op1_usb_play(
         send=send,
         op1r84=op1r84,
         confirmed_usb=confirmed_usb,
+        check_return=check_return,
     )
 
 

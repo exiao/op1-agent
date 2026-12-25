@@ -35,6 +35,27 @@ def test_overlap_and_last_seen():
         feedback.collect([], 1, 1)
 
 
+def test_input_and_recorder_state_never_inferred_from_control_events():
+    events = [
+        (0.01, (177, 48, 127), 0),
+        (0.02, (177, 48, 0), 0),
+        (0.03, (191, 118, 42), 0),
+        (0.04, (252,), 0),
+    ]
+    report = feedback.collect(events, channel=2, param_channel=16)
+    assert report["recent"][0]["key"] == "input"
+    assert report["recent"][2]["target"] == "tape_level"
+    assert report["last_transport_event"]["message"] == "stop"
+    assert {
+        "input_source",
+        "input_monitor_enabled",
+        "fm_station",
+        "album_arm",
+        "tape_arm",
+        "midi_seq_arm",
+    } <= set(report["unknown"])
+
+
 def test_stale_after_slot_and_hidden_targets():
     missing = feedback.collect([])
     assert missing["last_parameters"] == {} and missing["last_transport_event"] is None

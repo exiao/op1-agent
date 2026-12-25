@@ -1,6 +1,6 @@
 """Preview locally or audition a mix on the original OP-1 USB stereo output."""
 
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 from threading import Event
 from time import monotonic
@@ -8,7 +8,7 @@ from time import monotonic
 import numpy as np
 import soundfile as sf
 
-from . import capture, device
+from . import capture, device, usb_return
 from .files import local
 from .score import number
 
@@ -17,6 +17,11 @@ _ROUTING = (
     "Confirm the OP-1 is monitoring USB at a safe listening level, tape is unarmed, "
     "and no feedback path exists. USB routing and audibility cannot be verified here. "
     "No system or OP-1 routing changes are made."
+)
+_RETURN_ROUTING = (
+    "Confirm a dedicated OP-1 USB route, safe volume, idle and unarmed recorders, sequencers off, "
+    "no other routing, and permission for brief input monitoring. The check leaves the current "
+    "input selection and monitor switch alone. Only the local file is sent."
 )
 
 
@@ -48,12 +53,13 @@ def _target(sd):
 def _send(sd, target, audio):
     position = 0
     finished = Event()
+    cancelled = Event()
     failed = False
 
     def render(output, frames, timing, status):
         nonlocal position, failed
         output.fill(0)
-        if status or output.shape != (frames, 2):
+        if status or output.shape != (frames, 2) or cancelled.is_set():
             failed = True
             raise sd.CallbackAbort
         count = min(frames, len(audio) - position)
@@ -84,34 +90,28 @@ def _send(sd, target, audio):
         ):
             raise RuntimeError("USB audio output changed before playback")
         device.check_cancel()
-        stream.start()
-        deadline = monotonic() + len(audio) / _RATE + 2
-        while not finished.wait(0.025):
-            device.check_cancel()
-            if failed or not stream.active:
-                raise RuntimeError("USB audio output interrupted")
-            if monotonic() >= deadline:
-                raise TimeoutError("USB audio output stalled")
+        try:
+            stream.start()
+            deadline = monotonic() + len(audio) / _RATE + 2
+            while not finished.wait(0.025):
+                device.check_cancel()
+                if failed or (not stream.active and position < len(audio)):
+                    raise RuntimeError("USB audio output interrupted")
+                if monotonic() >= deadline:
+                    raise TimeoutError("USB audio output stalled")
+        except BaseException:
+            cancelled.set()
+            with suppress(Exception):
+                stream.abort()
+            raise
         device.check_cancel()
         if failed or position != len(audio):
             raise RuntimeError("USB audio output interrupted or incomplete")
 
 
-def play(
-    source: Path,
-    *,
-    start: float = 0,
-    seconds: float | None = None,
-    level_db: float = -24,
-    send=False,
-    op1r84=False,
-    confirmed_usb=False,
-) -> dict:
-    """Apply fixed attenuation and 5 ms fades. Only an explicitly confirmed send opens hardware."""
-    if any(type(flag) is not bool for flag in (send, op1r84, confirmed_usb)):
-        raise ValueError("Expected boolean playback confirmations")
-    if send and not (op1r84 and confirmed_usb):
-        raise ValueError("Sending requires op1r84 and confirmed_usb. " + _ROUTING)
+def prepare(source, start, seconds, level_db, check_return):
+    """Read and fade an existing file without opening an audio device."""
+    routing = _RETURN_ROUTING if check_return else _ROUTING
     number(level_db, -96, -12, "level_db")
     with local(source) as file, sf.SoundFile(file) as wav:
         if (
@@ -130,6 +130,8 @@ def play(
         )
         if not 3 <= frames <= 360 * _RATE or offset + frames > wav.frames:
             raise ValueError("Select 3 frames through 360 seconds within the file")
+        if check_return and (not _RATE // 2 <= frames <= _RATE * 2 or level_db > -30):
+            raise ValueError("For a return check choose 0.5 to 2 seconds at -30 dB or quieter")
         wav.seek(offset)
         audio = wav.read(frames, always_2d=True, dtype="float32")
         if len(audio) != frames:
@@ -156,15 +158,44 @@ def play(
         "peak": peak,
         "level_db": level_db,
         "output_peak": float(np.abs(audio).max()),
-        "routing": _ROUTING,
+        "routing": routing,
         "sent": False,
     }
-    if not send:
-        return report
+    if check_return:
+        report["return_check"] = usb_return.preview(audio, level_db)
+    return audio, report
+
+
+def validate_levels(levels):
     if not any(level["ac_rms"] > 0 for level in levels) or any(
         abs(level["dc"]) > 0.05 for level in levels
     ):
         raise ValueError("Refusing silence, DC-only audio or DC offset above 5% of full scale")
+
+
+def play(
+    source: Path,
+    *,
+    start: float = 0,
+    seconds: float | None = None,
+    level_db: float = -24,
+    send=False,
+    op1r84=False,
+    confirmed_usb=False,
+    check_return=False,
+) -> dict:
+    """Apply fixed attenuation and 5 ms fades. Only an explicitly confirmed send opens hardware."""
+    if any(type(flag) is not bool for flag in (send, op1r84, confirmed_usb, check_return)):
+        raise ValueError("Expected boolean playback confirmations")
+    if send and not (op1r84 and confirmed_usb):
+        raise ValueError(
+            "Sending requires op1r84 and confirmed_usb. "
+            + (_RETURN_ROUTING if check_return else _ROUTING)
+        )
+    audio, report = prepare(source, start, seconds, level_db, check_return)
+    if not send:
+        return report
+    validate_levels(report["levels"])
     with capture._driver() as sd:
         target = _target(sd)
         with device.connection() as (inp, out):
@@ -173,6 +204,10 @@ def play(
             device.ignore_clock(inp)
             if _target(sd) != target:
                 raise RuntimeError("USB audio output changed during identification")
-            _send(sd, target, audio)
+            if check_return:
+                with device.progress(report):
+                    usb_return.measure(sd, target, inp, audio, report)
+            else:
+                _send(sd, target, audio)
         report.update(sent=True, device=target["name"], index=target["index"])
     return report
